@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -43,6 +44,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.data.model.AccountEntity
 import com.vsoft.app.data.model.SmsInboxEntity
+import com.vsoft.app.ui.components.AccountLogo
+import com.vsoft.app.ui.components.CategoryTile
 import com.vsoft.app.ui.components.EmptyState
 import com.vsoft.app.ui.components.ScreenHeader
 import com.vsoft.app.ui.components.SegmentedTabs
@@ -206,9 +209,9 @@ private fun PendingCard(
         Spacer(Modifier.height(12.dp))
         Text("چی بوده؟ (دسته‌بندی)", color = Vsoft.colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(items = categories) { name ->
-                ChoiceChip(label = name, selected = name == category, onClick = { category = name })
+                CategoryTile(name = name, selected = name == category, onClick = { category = name })
             }
         }
 
@@ -221,7 +224,12 @@ private fun PendingCard(
                     ChoiceChip(label = "بدون حساب", selected = accountId == null, onClick = { accountId = null })
                 }
                 items(items = accounts, key = { it.id }) { account ->
-                    ChoiceChip(label = account.name, selected = accountId == account.id, onClick = { accountId = account.id })
+                    ChoiceChip(
+                        label = account.name,
+                        selected = accountId == account.id,
+                        onClick = { accountId = account.id },
+                        leading = { AccountLogo(account.colorKey, 24.dp) }
+                    )
                 }
             }
         }
@@ -312,7 +320,12 @@ private fun RejectedCard(item: SmsInboxEntity, onRestore: () -> Unit) {
 }
 
 @Composable
-private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun ChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    leading: (@Composable () -> Unit)? = null
+) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier
@@ -323,11 +336,17 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            label,
-            color = if (selected) Color.White else Vsoft.colors.textPrimary,
-            fontSize = 12.sp,
-            maxLines = 1
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                label,
+                color = if (selected) Color.White else Vsoft.colors.textPrimary,
+                fontSize = 12.sp,
+                maxLines = 1
+            )
+        }
     }
 }

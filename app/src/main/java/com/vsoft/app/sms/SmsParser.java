@@ -50,6 +50,16 @@ public final class SmsParser {
             "رمز پویا", "رمز یکبار", "رمز یک بار", "رمز دوم", "رمز ورود", "رمز عبور", "رمز پرداخت", "رمز اینترنتی",
             "کد تایید", "کد تأیید", "کد فعال", "کد امنیتی", "کد ورود", "کد یکبار", "otp", "cvv2", "cvv"
     };
+    /**
+     * Wider net for one-time-password / second-password texts (spelling variants, "pin2", security warnings).
+     * Runs on normalized text. A real transaction notice never asks the reader to type a code or to keep it secret.
+     */
+    private static final Pattern OTP_RE = Pattern.compile(
+            "(?<!کا)رمز(?!ارز)|پسورد|کلمه عبور|گذرواژه|کد پویا"
+                    + "|کد (?:اعتبار ?سنجی|احراز|امنیتی|تایید|تأیید|فعال ?سازی|ورود|یک ?بار)"
+                    + "|وارد (?:کنید|نمایید|نمائید|کن)"
+                    + "|در اختیار (?:دیگران|کسی|هیچ)|افشا"
+                    + "|(?<![a-z])(?:otp|pin ?2?|password|passcode|cvv2?)(?![a-z])");
     private static final String[] NOISE_MARKERS = {
             "سررسید", "یادآوری", "مهلت", "قرعه", "برنده", "تخفیف", "معوق", "http", "www."
     };
@@ -147,6 +157,8 @@ public final class SmsParser {
                 sb.append('\u06A9');
             } else if (ch == '\u200C' || ch == '\u00A0') {
                 sb.append(' ');
+            } else if ((ch >= '\u064B' && ch <= '\u065F') || ch == '\u0670') {
+                // Arabic diacritics (tashdid, fatha ...): dropped so "دوّم" matches "دوم"
             } else if (ch == '\u200D' || ch == '\u200E' || ch == '\u200F' || (ch >= '\u202A' && ch <= '\u202E')
                     || (ch >= '\u2066' && ch <= '\u2069') || ch == '\u0640' || ch == '\uFEFF') {
                 // invisible / decorative: dropped
@@ -172,7 +184,7 @@ public final class SmsParser {
         if (rawBody == null) return null;
         String text = normalize(rawBody).trim();
         if (text.length() < MIN_TEXT || text.length() > MAX_TEXT) return null;
-        if (containsAny(text, OTP_MARKERS) || containsAny(text, NOISE_MARKERS)) return null;
+        if (containsAny(text, OTP_MARKERS) || OTP_RE.matcher(text).find() || containsAny(text, NOISE_MARKERS)) return null;
 
         List<Num> nums = findNumbers(text);
         if (nums.isEmpty()) return null;

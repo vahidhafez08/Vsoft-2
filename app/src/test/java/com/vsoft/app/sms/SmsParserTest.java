@@ -88,6 +88,15 @@ public class SmsParserTest {
     @Test public void case51_arabic_digits() { t("arabic digits", "برداشت ٥٠٠٬٠٠٠ ريال", 50000L, false, null, null); }
     @Test public void case52_newline_label() { t("newline label", "مبلغ\n1,000,000 ریال\nبرداشت", 100000L, false, null, null); }
 
+    @Test public void case53_second_password_tashdid() { t("rame dovom tashdid", "رمز دوّم پویا 4567890 برای خرید 1,200,000 ریال", null, null, null, null); }
+    @Test public void case54_second_password_no_space() { t("ramzdovom", "رمزدوم: 123456 مبلغ 500,000 ریال", null, null, null, null); }
+    @Test public void case55_pin2() { t("pin2", "pin2: 123456 مبلغ 500,000 ریال", null, null, null, null); }
+    @Test public void case56_dynamic_code() { t("kode pooya", "کد پویا 123456 جهت خرید 2,000,000 ریال", null, null, null, null); }
+    @Test public void case57_validation_code() { t("kode e'tebarsanji", "کد اعتبارسنجی 123456 خرید 1,000,000 ریال", null, null, null, null); }
+    @Test public void case58_enter_code() { t("enter code", "مبلغ 1,000,000 ریال کد 123456 را وارد کنید", null, null, null, null); }
+    @Test public void case59_security_warning() { t("security warning", "خرید اینترنتی 1,000,000 ریال. این کد را در اختیار دیگران قرار ندهید 123456", null, null, null, null); }
+    @Test public void case60_normal_purchase_still_parses() { t("normal purchase", "خرید 1,000,000 ریال از فروشگاه X کارت 5784", 100000L, false, "5784", null); }
+
     @Test public void sameSmsDeliveredTwiceHasSameFingerprint() {
         String a = SmsParser.fingerprint("BMI", "برداشت ۱,۰۰۰", 1700000000123L);
         String b = SmsParser.fingerprint("BMI ", "برداشت 1,000", 1700000000999L);
