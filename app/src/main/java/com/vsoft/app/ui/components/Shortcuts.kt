@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.vsoft.app.ui.theme.BrandBlue
 import com.vsoft.app.ui.theme.BrandPurple
 import com.vsoft.app.ui.theme.Vsoft
+import com.vsoft.app.util.toPersianDigits
 
 @Composable
 fun ScreenHeader(
@@ -89,7 +91,9 @@ fun FinanceShortcuts(
     onOpenAccounts: () -> Unit,
     onOpenTransactionForm: (String) -> Unit = {},
     onOpenDebts: () -> Unit = {},
-    onOpenInvestments: () -> Unit = {}
+    onOpenInvestments: () -> Unit = {},
+    smsPending: Int = 0,
+    onOpenSmsInbox: (() -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -126,6 +130,20 @@ fun FinanceShortcuts(
                 tint = Color(0xFFD6A642),
                 modifier = Modifier.weight(1f),
                 onClick = onOpenInvestments
+            )
+        }
+        if (onOpenSmsInbox != null) {
+            ShortcutTile(
+                title = "پیامک‌های بانکی",
+                subtitle = if (smsPending > 0) {
+                    smsPending.toString().toPersianDigits() + " تراکنش منتظر بررسی"
+                } else {
+                    "ثبت خودکار تراکنش از پیامک"
+                },
+                icon = Icons.Filled.Sms,
+                tint = BrandBlue,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onOpenSmsInbox
             )
         }
     }

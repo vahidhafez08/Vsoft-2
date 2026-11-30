@@ -72,6 +72,9 @@ class BackupManager @Inject constructor(
             .put("manual_daily_reports", JSONArray().apply {
                 db.jobDao().getAllManualDailyReportsOnce().forEach { put(it.toJson()) }
             })
+            .put("sms_inbox", JSONArray().apply {
+                db.smsInboxDao().getAllOnce().forEach { put(it.toJson()) }
+            })
 
         JSONObject()
             .put("app", "VSOFT")
@@ -95,6 +98,7 @@ class BackupManager @Inject constructor(
             withContext(Dispatchers.IO) {
                 db.withTransaction {
                     // Delete children before their logical parents.
+                    db.smsInboxDao().deleteAllRaw()
                     db.subtaskDao().deleteAllRaw()
                     db.debtDao().deleteAllRaw()
                     db.investmentDao().deleteAllRaw()
@@ -119,6 +123,7 @@ class BackupManager @Inject constructor(
                     db.projectDao().insertAllRaw(parsed.projects)
                     db.jobDao().insertAllSitesRaw(parsed.sites)
                     db.transactionDao().insertAllRaw(parsed.transactions)
+                    db.smsInboxDao().insertAllRaw(parsed.smsInbox)
                     db.debtDao().insertAllRaw(parsed.debts)
                     if (parsed.investmentTypes.isEmpty()) seedDefaultInvestmentTypes(db.openHelper.writableDatabase) else db.investmentDao().insertTypesRaw(parsed.investmentTypes)
                     db.investmentDao().insertAllRaw(parsed.investments)
@@ -226,7 +231,7 @@ class BackupManager @Inject constructor(
         ) }
         val investments = if (!tableObject.has("investments") || tableObject.isNull("investments")) emptyList() else tableObject.requiredArray("investments").mapObjects { InvestmentEntity(
             id=requiredLong("id"),typeId=requiredLong("typeId"),title=optionalString("title",""),investedAmount=requiredLong("investedAmount"),buyPrice=getDouble("buyPrice"),quantity=getDouble("quantity"),
-            currentPrice=optionalNullableDouble("currentPrice"),priceUpdatedAtMillis=optionalNullableLong("priceUpdatedAtMillis"),buyDateMillis=requiredLong("buyDateMillis"),note=optionalString("note",""),status=optionalString("status","ACTIVE"),sellPrice=optionalNullableDouble("sellPrice")
+            currentPrice=optionalNullableDouble("currentPrice"),priceUpdatedAtMillis=optionalNullableLong("priceUpdatedAtMillis"),buyDateMillis=requiredLong("buyDateMillis"),note=optionalString("note",""),status=optionalString("status","ACTIVE"),sellPrice=optionalNullableDouble("sellPrice"),marketSymbol=optionalStringOrNull("marketSymbol"),marketUnit=optionalStringOrNull("marketUnit")
         ) }
         val validTypeIds=investmentTypes.map { it.id }.toSet()
         val safeInvestments=investments.filter { it.typeId in validTypeIds && it.investedAmount>0 && it.buyPrice>0.0 && it.quantity>0.0 }
@@ -336,6 +341,37 @@ class BackupManager @Inject constructor(
             ) }.filter { report -> sites.any { it.id == report.siteId } }
         }
 
+        val transactionIds = transactions.map { it.id }.toSet()
+        val smsInbox = if (!tableObject.has("sms_inbox") || tableObject.isNull("sms_inbox")) {
+            emptyList()
+        } else {
+            tableObject.requiredArray("sms_inbox").mapObjects { SmsInboxEntity(
+                id = requiredLong("id"),
+                sender = optionalString("sender", ""),
+                body = requiredString("body"),
+                receivedAtMillis = requiredLong("receivedAtMillis"),
+                amount = requiredLong("amount"),
+                isIncome = requiredBoolean("isIncome"),
+                suggestedCategory = optionalStringOrNull("suggestedCategory"),
+                accountId = optionalNullableLong("accountId"),
+                cardLast4 = optionalStringOrNull("cardLast4"),
+                bankName = optionalStringOrNull("bankName"),
+                balanceAfter = optionalNullableLong("balanceAfter"),
+                status = optionalString("status", SmsStatus.PENDING),
+                transactionId = optionalNullableLong("transactionId"),
+                fingerprint = requiredString("fingerprint"),
+                createdAtMillis = optionalLong("createdAtMillis", requiredLong("receivedAtMillis"))
+            ) }.filter { it.status in SmsStatus.all && it.amount > 0L }
+                .distinctBy { it.id }
+                .distinctBy { it.fingerprint }
+                .map { item ->
+                    item.copy(
+                        accountId = item.accountId?.takeIf { id -> accounts.any { it.id == id } },
+                        transactionId = item.transactionId?.takeIf { id -> id in transactionIds }
+                    )
+                }
+        }
+
         val settingsObject = if (root.has("settings") && !root.isNull("settings")) {
             root.requiredObject("settings")
         } else {
@@ -349,7 +385,7 @@ class BackupManager @Inject constructor(
 
         return ParsedBackup(
             transactions.map { tx -> tx.copy(accountId = tx.accountId?.takeIf { id -> accounts.any { it.id == id } }, debtId = tx.debtId?.takeIf { id -> debts.any { it.id == id } }) }, debts, investmentTypes, safeInvestments, accounts, transfers, documents, projects, tasks, subtasks, sites, floors,
-            workItems, workLogs, sitePayments, manualDailyReports, userName, themeMode, notifications
+            workItems, workLogs, sitePayments, manualDailyReports, userName, themeMode, notifications, smsInbox = smsInbox
         )
     }
 
@@ -372,13 +408,27 @@ class BackupManager @Inject constructor(
         val manualDailyReports: List<ManualDailyReportEntity>,
         val userName: String?,
         val themeMode: Int?,
-        val notifications: Boolean?
+        val notifications: Boolean?,
+        val smsInbox: List<SmsInboxEntity> = emptyList()
     )
 
     private fun TransactionEntity.toJson() = JSONObject()
         .put("id", id).put("title", title).put("amount", amount)
         .put("isIncome", isIncome).put("category", category).put("dateMillis", dateMillis)
         .put("accountId", accountId ?: JSONObject.NULL)
+        .put("debtId", debtId ?: JSONObject.NULL)
+
+    private fun SmsInboxEntity.toJson() = JSONObject()
+        .put("id", id).put("sender", sender).put("body", body)
+        .put("receivedAtMillis", receivedAtMillis).put("amount", amount).put("isIncome", isIncome)
+        .put("suggestedCategory", suggestedCategory ?: JSONObject.NULL)
+        .put("accountId", accountId ?: JSONObject.NULL)
+        .put("cardLast4", cardLast4 ?: JSONObject.NULL)
+        .put("bankName", bankName ?: JSONObject.NULL)
+        .put("balanceAfter", balanceAfter ?: JSONObject.NULL)
+        .put("status", status)
+        .put("transactionId", transactionId ?: JSONObject.NULL)
+        .put("fingerprint", fingerprint).put("createdAtMillis", createdAtMillis)
 
     private fun DebtEntity.toJson() = JSONObject()
         .put("id", id).put("personName", personName).put("type", type)
@@ -392,6 +442,7 @@ class BackupManager @Inject constructor(
         .put("id",id).put("typeId",typeId).put("title",title).put("investedAmount",investedAmount).put("buyPrice",buyPrice).put("quantity",quantity)
         .put("currentPrice",currentPrice ?: JSONObject.NULL).put("priceUpdatedAtMillis",priceUpdatedAtMillis ?: JSONObject.NULL)
         .put("buyDateMillis",buyDateMillis).put("note",note).put("status",status).put("sellPrice",sellPrice ?: JSONObject.NULL)
+        .put("marketSymbol",marketSymbol ?: JSONObject.NULL).put("marketUnit",marketUnit ?: JSONObject.NULL)
 
     private fun AccountEntity.toJson() = JSONObject()
         .put("id", id).put("name", name).put("last4", last4)

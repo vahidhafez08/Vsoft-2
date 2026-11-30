@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.ui.components.*
+import com.vsoft.app.ui.screens.sms.SmsBadgeViewModel
 import com.vsoft.app.ui.theme.ExpenseRed
 import com.vsoft.app.ui.theme.IncomeGreen
 import com.vsoft.app.ui.theme.Vsoft
@@ -63,14 +64,16 @@ private fun FinanceRow(item: RowItem, percent: Int, fraction: Float, showDivider
 }
 @Composable
 fun FinanceScreen(onOpenTransactions: () -> Unit = {}, onOpenAccounts: () -> Unit = {}, onOpenTransactionForm: (String) -> Unit = {},
-    onOpenDebts: () -> Unit = {}, onOpenInvestments: () -> Unit = {}, viewModel: FinanceViewModel = hiltViewModel()) {
+    onOpenDebts: () -> Unit = {}, onOpenInvestments: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {},
+    viewModel: FinanceViewModel = hiltViewModel(), smsBadge: SmsBadgeViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val smsPending by smsBadge.pendingCount.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val content = buildContent(tab, state); val total = content.items.sumOf { abs(it.amount) }
     Column(Modifier.fillMaxSize().background(Vsoft.colors.bg).verticalScroll(rememberScrollState())
         .padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("مدیریت مالی", color = Vsoft.colors.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        FinanceShortcuts(onOpenTransactions, onOpenAccounts, onOpenTransactionForm, onOpenDebts, onOpenInvestments)
+        FinanceShortcuts(onOpenTransactions, onOpenAccounts, onOpenTransactionForm, onOpenDebts, onOpenInvestments, smsPending, onOpenSmsInbox)
         SegmentedTabs(listOf("کلیات", "درآمد", "هزینه", "حساب‌ها"), tab, onSelect = { tab = it })
         VCard { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DonutChart(content.items.map { ChartSlice(abs(it.amount).toFloat(), it.color) }, content.centerTitle, content.centerValue.toMoney())

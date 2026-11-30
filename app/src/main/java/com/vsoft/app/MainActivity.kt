@@ -1,5 +1,6 @@
 package com.vsoft.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -8,6 +9,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.vsoft.app.security.AppLock
 import com.vsoft.app.security.PinStore
+import com.vsoft.app.sms.SmsNotifier
+import com.vsoft.app.ui.navigation.Routes
+import com.vsoft.app.util.NavRequests
 import com.vsoft.app.ui.VsoftRoot
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -23,8 +27,22 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) {
             // Do not prevent the app from starting if window security setup fails.
         }
+        if (savedInstanceState == null) handleOpenRoute(intent)
         enableEdgeToEdge()
         setContent { VsoftRoot() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenRoute(intent)
+    }
+
+    /** Opens a screen requested by a notification tap; only known routes are accepted. */
+    private fun handleOpenRoute(intent: Intent?) {
+        val route = intent?.getStringExtra(SmsNotifier.EXTRA_OPEN_ROUTE) ?: return
+        if (route == Routes.SMS_INBOX) NavRequests.request(route)
+        intent?.removeExtra(SmsNotifier.EXTRA_OPEN_ROUTE)
     }
 
     override fun onStart() {

@@ -14,6 +14,7 @@ import com.vsoft.app.data.db.MIGRATION_6_7
 import com.vsoft.app.data.db.MIGRATION_7_8
 import com.vsoft.app.data.db.MIGRATION_8_9
 import com.vsoft.app.data.db.MIGRATION_9_10
+import com.vsoft.app.data.db.MIGRATION_10_11
 import com.vsoft.app.data.db.seedDefaultInvestmentTypes
 import dagger.Module
 import dagger.Provides
@@ -28,7 +29,7 @@ object DatabaseModule {
     @Provides @Singleton
     fun provideDb(@ApplicationContext ctx: Context): AppDatabase =
         Room.databaseBuilder(ctx, AppDatabase::class.java, "vsoft.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
             .addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     seedDefaultInvestmentTypes(db)
@@ -47,4 +48,5 @@ object DatabaseModule {
     @Provides fun provideTaskDao(db: AppDatabase) = db.taskDao()
     @Provides fun provideSubtaskDao(db: AppDatabase) = db.subtaskDao()
     @Provides fun provideJobDao(db: AppDatabase) = db.jobDao()
+    @Provides fun provideSmsInboxDao(db: AppDatabase) = db.smsInboxDao()
 }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.ui.components.AddTransactionSheet
 import com.vsoft.app.ui.screens.more.SettingsViewModel
+import com.vsoft.app.ui.screens.sms.SmsBadgeViewModel
 import com.vsoft.app.ui.components.AnimatedMoney
 import com.vsoft.app.ui.components.bounceClick
 import com.vsoft.app.ui.components.LineChart
@@ -63,10 +65,13 @@ fun HomeScreen(
     onOpenAccounts: () -> Unit = {},
     onOpenDocuments: () -> Unit = {},
     onOpenTransactionForm: (String) -> Unit = {},
+    onOpenSmsInbox: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+    smsBadge: SmsBadgeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val smsPending by smsBadge.pendingCount.collectAsStateWithLifecycle()
     val userName by settingsViewModel.userName.collectAsStateWithLifecycle()
     val isDark = Vsoft.colors.isDark
 
@@ -108,6 +113,30 @@ fun HomeScreen(
                 Text("امروز یک قدم به اهداف نزدیک‌تر هستی", color = Vsoft.colors.textSecondary, fontSize = 11.sp)
             }
             Icon(Icons.Filled.Notifications, contentDescription = "اعلان‌ها", tint = Vsoft.colors.textSecondary)
+        }
+
+        // Bank SMS waiting for review
+        if (smsPending > 0) {
+            VCard(Modifier.bounceClick(onOpenSmsInbox)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(BrandBlue.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Sms, null, tint = BrandBlue)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            smsPending.toString().toPersianDigits() + " تراکنش پیامکی منتظر بررسی",
+                            color = Vsoft.colors.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text("لمس کن تا مشخص کنی چی بوده", color = Vsoft.colors.textSecondary, fontSize = 12.sp)
+                    }
+                }
+            }
         }
 
         // Balance + income

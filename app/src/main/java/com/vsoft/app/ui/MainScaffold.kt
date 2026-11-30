@@ -61,6 +61,7 @@ import com.vsoft.app.ui.screens.more.MoreScreen
 import com.vsoft.app.ui.screens.more.SettingsViewModel
 import com.vsoft.app.ui.onboarding.OnboardingScreen
 import com.vsoft.app.ui.screens.reports.ReportsScreen
+import com.vsoft.app.ui.screens.sms.SmsInboxScreen
 import com.vsoft.app.ui.screens.tasks.TaskDetailScreen
 import com.vsoft.app.ui.screens.tasks.TasksScreen
 import com.vsoft.app.ui.screens.tasks.TaskFormScreen
@@ -70,6 +71,7 @@ import com.vsoft.app.ui.screens.transactions.TransactionFormScreen
 import com.vsoft.app.ui.theme.BrandBlue
 import com.vsoft.app.ui.theme.Vsoft
 import com.vsoft.app.util.UiEvents
+import com.vsoft.app.util.NavRequests
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -83,7 +85,7 @@ fun MainScaffold(navController: NavHostController, settingsViewModel: SettingsVi
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val snackbarHostState = remember { SnackbarHostState() }
-    val financeGroup = listOf(Destination.Finance.route, Routes.TRANSACTIONS, Routes.ACCOUNTS, Routes.TRANSACTION_FORM, Routes.DEBTS, Routes.INVESTMENTS, Routes.DEBT_FORM, Routes.INVESTMENT_FORM, Routes.INVESTMENT_DETAIL)
+    val financeGroup = listOf(Destination.Finance.route, Routes.TRANSACTIONS, Routes.ACCOUNTS, Routes.TRANSACTION_FORM, Routes.DEBTS, Routes.INVESTMENTS, Routes.DEBT_FORM, Routes.INVESTMENT_FORM, Routes.INVESTMENT_DETAIL, Routes.SMS_INBOX)
     val formPrefixes = listOf("transaction_form", "task_form", "project_form", "site_form", "floor_form", "item_form", "log_form", "payment_form", "debt_form", "investment_form", "investment/")
     val isFormRoute = formPrefixes.any { currentRoute?.startsWith(it) == true }
     val isOnboardingRoute = currentRoute == Routes.ONBOARDING
@@ -103,6 +105,16 @@ fun MainScaffold(navController: NavHostController, settingsViewModel: SettingsVi
 
     fun openRoute(route: String) {
         navController.navigate(route) { launchSingleTop = true }
+    }
+
+    // A notification tap (or other one-shot request) asks to open a screen; wait until the scaffold exists.
+    LaunchedEffect(Unit) {
+        NavRequests.route.collect { route ->
+            if (route != null) {
+                openRoute(route)
+                NavRequests.consume(route)
+            }
+        }
     }
 
     fun navigateToTab(dest: Destination) {
@@ -251,6 +263,7 @@ fun MainScaffold(navController: NavHostController, settingsViewModel: SettingsVi
                     InvestmentDetailScreen(investmentId = id, onBack = { navController.popBackStack() })
                 }
                 composable(Routes.DOCUMENTS) { DocumentsScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.SMS_INBOX) { SmsInboxScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.ONBOARDING) {
                     OnboardingScreen(onFinish = { name ->
                         if (name != null) settingsViewModel.setUserName(name)
@@ -330,6 +343,7 @@ private fun TabsHost(
                     onOpenTransactions = { onOpenRoute(Routes.TRANSACTIONS) },
                     onOpenAccounts = { onOpenRoute(Routes.ACCOUNTS) },
                     onOpenDocuments = { onOpenRoute(Routes.DOCUMENTS) },
+                    onOpenSmsInbox = { onOpenRoute(Routes.SMS_INBOX) },
                     onOpenTransactionForm = { type -> onOpenRoute(Routes.transactionForm(type = type)) }
                 )
                 Destination.Finance -> FinanceScreen(
@@ -337,7 +351,8 @@ private fun TabsHost(
                     onOpenAccounts = { onOpenRoute(Routes.ACCOUNTS) },
                     onOpenTransactionForm = { type -> onOpenRoute(Routes.transactionForm(type = type)) },
                     onOpenDebts = { onOpenRoute(Routes.DEBTS) },
-                    onOpenInvestments = { onOpenRoute(Routes.INVESTMENTS) }
+                    onOpenInvestments = { onOpenRoute(Routes.INVESTMENTS) },
+                    onOpenSmsInbox = { onOpenRoute(Routes.SMS_INBOX) }
                 )
                 Destination.Tasks -> TasksScreen(
                     onOpenTask = { id -> onOpenRoute(Routes.taskDetail(id)) },
@@ -347,7 +362,10 @@ private fun TabsHost(
                     onOpenCalendar = { onOpenRoute(Routes.CALENDAR) }
                 )
                 Destination.Reports -> ReportsScreen()
-                Destination.More -> MoreScreen(onOpenOnboarding = { onOpenRoute(Routes.ONBOARDING) })
+                Destination.More -> MoreScreen(
+                    onOpenOnboarding = { onOpenRoute(Routes.ONBOARDING) },
+                    onOpenSmsInbox = { onOpenRoute(Routes.SMS_INBOX) }
+                )
                 null -> Unit
             }
         }

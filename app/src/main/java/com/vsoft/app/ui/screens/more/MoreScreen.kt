@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -77,6 +78,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.notify.ReminderScheduler
 import com.vsoft.app.security.PinStore
+import com.vsoft.app.ui.screens.sms.SmsCaptureCard
 import com.vsoft.app.ui.components.SegmentedTabs
 import com.vsoft.app.ui.components.VCard
 import com.vsoft.app.ui.theme.BrandBlue
@@ -92,7 +94,7 @@ import com.vsoft.app.util.toLatinDigits
 import java.util.Locale
 
 @Composable
-fun MoreScreen(onOpenOnboarding: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
+fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
     val name by viewModel.userName.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
@@ -305,6 +307,21 @@ fun MoreScreen(onOpenOnboarding: () -> Unit = {}, viewModel: SettingsViewModel =
                         }
                     )
                 }
+            )
+        }
+
+        Text(
+            "پیامک بانکی",
+            color = Vsoft.colors.textPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold
+        )
+        SmsCaptureCard(showWhenActive = true)
+        VCard {
+            SettingsRow(
+                Icons.Filled.Sms, BrandBlue, "صندوق پیامک‌ها",
+                subtitle = "مشخص‌کردن تراکنش‌هایی که از پیامک تشخیص داده شدن",
+                onClick = onOpenSmsInbox
             )
         }
 

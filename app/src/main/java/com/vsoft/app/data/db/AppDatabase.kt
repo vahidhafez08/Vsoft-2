@@ -9,9 +9,10 @@ import com.vsoft.app.data.model.*
 @Database(
     entities = [
         TransactionEntity::class, DebtEntity::class, InvestmentTypeEntity::class, InvestmentEntity::class, AccountEntity::class, TransferEntity::class, DocumentEntity::class, ProjectEntity::class, TaskEntity::class, SubtaskEntity::class,
-        SiteEntity::class, FloorEntity::class, WorkItemEntity::class, WorkLogEntity::class, SitePaymentEntity::class, ManualDailyReportEntity::class
+        SiteEntity::class, FloorEntity::class, WorkItemEntity::class, WorkLogEntity::class, SitePaymentEntity::class, ManualDailyReportEntity::class,
+        SmsInboxEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -25,6 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun subtaskDao(): SubtaskDao
     abstract fun jobDao(): JobDao
+    abstract fun smsInboxDao(): SmsInboxDao
 }
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -136,5 +138,29 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL("ALTER TABLE `investments` ADD COLUMN `marketUnit` TEXT")
         db.execSQL("INSERT INTO `investment_types` (`name`,`iconKey`,`colorHex`,`unitLabel`,`isDefault`) SELECT 'کالا','box','#607D8B','واحد',1 WHERE NOT EXISTS (SELECT 1 FROM `investment_types` WHERE `name` = 'کالا')")
         db.execSQL("INSERT INTO `investment_types` (`name`,`iconKey`,`colorHex`,`unitLabel`,`isDefault`) SELECT 'ارز خارجی','dollar','#2E9E5B','واحد',1 WHERE NOT EXISTS (SELECT 1 FROM `investment_types` WHERE `name` = 'ارز خارجی')")
+    }
+}
+
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `sms_inbox` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`sender` TEXT NOT NULL, " +
+                "`body` TEXT NOT NULL, " +
+                "`receivedAtMillis` INTEGER NOT NULL, " +
+                "`amount` INTEGER NOT NULL, " +
+                "`isIncome` INTEGER NOT NULL, " +
+                "`suggestedCategory` TEXT, " +
+                "`accountId` INTEGER, " +
+                "`cardLast4` TEXT, " +
+                "`bankName` TEXT, " +
+                "`balanceAfter` INTEGER, " +
+                "`status` TEXT NOT NULL, " +
+                "`transactionId` INTEGER, " +
+                "`fingerprint` TEXT NOT NULL, " +
+                "`createdAtMillis` INTEGER NOT NULL)"
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sms_inbox_fingerprint` ON `sms_inbox` (`fingerprint`)")
     }
 }
