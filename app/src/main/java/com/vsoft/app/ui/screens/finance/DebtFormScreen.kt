@@ -143,7 +143,9 @@ fun DebtFormScreen(onBack: () -> Unit, vm: DebtFormViewModel = hiltViewModel()) 
                     FormSwitchRow("یادآوری با نوتیفیکیشن", "تا فراموش نکنم", vm.reminderEnabled) { vm.reminderEnabled = it }
                     if (vm.reminderEnabled) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(0 to "روز سررسید", 1 to "۱ روز قبل", 3 to "۳ روز قبل", 7 to "۷ روز قبل").forEach { (d, label) -> FormChip(label, vm.reminderDays == d) { vm.reminderDays = d } }
+                            listOf(0 to "روز سررسید", 1 to "۱ روز قبل", 3 to "۳ روز قبل", 7 to "۷ روز قبل").forEach { (d, label) ->
+                                FormChip(text = label, selected = vm.reminderDays == d, onClick = { vm.reminderDays = d })
+                            }
                         }
                         Text("یادآوری در ساعتی که در تنظیمات برنامه برای یادآوری‌ها انتخاب کرده‌ای ارسال می‌شود.", color = c.textSecondary, fontSize = 11.sp)
                     }
