@@ -199,3 +199,30 @@ fun computeBalances(
     }
     return totals
 }
+
+data class BalanceSnapshot(val before: Long, val after: Long)
+
+/** Balance immediately before and after a transaction, ordered by dateMillis then id. */
+fun balanceSnapshotFor(
+    tx: TransactionEntity,
+    accounts: List<AccountEntity>,
+    transactions: List<TransactionEntity>,
+    transfers: List<TransferEntity>
+): BalanceSnapshot? {
+    val accountId = tx.accountId ?: return null
+    val account = accounts.firstOrNull { it.id == accountId } ?: return null
+    var after = account.balance
+    transactions.forEach { t ->
+        if (t.accountId == accountId &&
+            (t.dateMillis < tx.dateMillis || (t.dateMillis == tx.dateMillis && t.id <= tx.id))
+        ) after += if (t.isIncome) t.amount else -t.amount
+    }
+    transfers.forEach { tr ->
+        if (tr.dateMillis <= tx.dateMillis) {
+            if (tr.fromAccountId == accountId) after -= tr.amount
+            if (tr.toAccountId == accountId) after += tr.amount
+        }
+    }
+    val delta = if (tx.isIncome) tx.amount else -tx.amount
+    return BalanceSnapshot(before = after - delta, after = after)
+}
