@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,9 +44,12 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -68,6 +73,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,6 +83,10 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.notify.ReminderScheduler
+import com.vsoft.app.R
+import com.vsoft.app.ui.components.form.FormCard
+import com.vsoft.app.ui.components.form.FormPrimaryButton
+import com.vsoft.app.ui.components.form.FormTextField
 import com.vsoft.app.security.PinStore
 import com.vsoft.app.ui.screens.sms.SmsCaptureCard
 import com.vsoft.app.ui.components.SegmentedTabs
@@ -96,6 +106,7 @@ import java.util.Locale
 @Composable
 fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
     val name by viewModel.userName.collectAsStateWithLifecycle()
+    val displayName = name.ifBlank { stringResource(R.string.default_user_name) }
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -187,13 +198,13 @@ fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        name.trim().firstOrNull()?.toString() ?: "؟",
+                        displayName.trim().firstOrNull()?.toString() ?: "؟",
                         color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold
                     )
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(name, color = Vsoft.colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(displayName, color = Vsoft.colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text("برای ویرایش نام لمس کنید", color = Vsoft.colors.textSecondary, fontSize = 12.sp)
                 }
                 Icon(Icons.Filled.Edit, contentDescription = "ویرایش نام", tint = Vsoft.colors.textSecondary)
@@ -383,7 +394,7 @@ fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {
     }
 
     when (dialog) {
-        1 -> NameDialog(
+        1 -> NameSheet(
             current = name,
             onDismiss = { dialog = 0 },
             onSave = {
@@ -615,30 +626,46 @@ private fun InfoDialog(title: String, text: String, onDismiss: () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NameDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+private fun NameSheet(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val c = Vsoft.colors
     var text by rememberSaveable { mutableStateOf(current) }
-    val valid = text.trim().isNotEmpty()
-    AlertDialog(
+    val clean = text.trim()
+    val valid = clean.isNotEmpty()
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Vsoft.colors.surface,
-        title = { Text("نام شما", color = Vsoft.colors.textPrimary) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(24) },
-                singleLine = true,
-                isError = !valid,
-                label = { Text("نام") }
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { if (valid) onSave(text.trim()) }, enabled = valid) { Text("ذخیره") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
-    )
+        containerColor = c.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().imePadding().navigationBarsPadding()
+                .padding(horizontal = 20.dp).padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                Modifier.size(76.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(BrandBlue, BrandPurple))),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(clean.firstOrNull()?.toString() ?: "؟", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(stringResource(R.string.name_sheet_title), color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.name_sheet_subtitle), color = c.textSecondary, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            FormCard(Icons.Filled.Person, stringResource(R.string.name_label)) {
+                FormTextField(
+                    value = text,
+                    onValueChange = { text = it.take(24) },
+                    placeholder = stringResource(R.string.name_placeholder)
+                )
+                Text("${text.length}/24", color = c.textSecondary, fontSize = 11.sp)
+            }
+            FormPrimaryButton(stringResource(R.string.save), valid, false) { if (valid) onSave(clean) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.textSecondary) }
+        }
+    }
 }
-
 
 private fun sanitizePin(value: String): String =
     value.toLatinDigits().filter { it in '0'..'9' }.take(4)
