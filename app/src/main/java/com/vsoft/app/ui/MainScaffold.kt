@@ -31,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -156,7 +155,7 @@ fun MainScaffold(navController: NavHostController, settingsViewModel: SettingsVi
     Scaffold(
         containerColor = Vsoft.colors.bg,
         snackbarHost = {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            CompositionLocalProvider(LocalLayoutDirection provides LocalLayoutDirection.current) {
                 SnackbarHost(snackbarHostState)
             }
         },
