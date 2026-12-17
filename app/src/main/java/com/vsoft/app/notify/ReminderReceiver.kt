@@ -42,11 +42,23 @@ class ReminderReceiver : BroadcastReceiver() {
                     timeInMillis = todayStart
                     add(Calendar.DAY_OF_YEAR, 1)
                 }
-                val count = database.taskDao().countDueUntil(endCalendar.timeInMillis)
-                if (count > 0) {
-                    NotificationHelper.ensureChannel(appContext)
-                    NotificationHelper.showTaskReminder(appContext, count)
+                runCatching {
+                    val count = database.taskDao().countDueUntil(endCalendar.timeInMillis)
+                    if (count > 0) { NotificationHelper.ensureChannel(appContext); NotificationHelper.showTaskReminder(appContext, count) }
                 }
+                runCatching {
+                    val today = startOfDay(System.currentTimeMillis())
+                    val debtDao = database.debtDao()
+                    val due = debtDao.getReminderCandidates().mapNotNull { d ->
+                        val dueDay = startOfDay(d.dueDateMillis ?: return@mapNotNull null)
+                        if (dueDay - d.reminderDaysBefore.coerceIn(0, 30) * com.vsoft.app.util.DAY_MS > today) return@mapNotNull null
+                        val remaining = d.totalAmount - debtDao.getPaidAmount(d.id)
+                        if (remaining <= 0L) return@mapNotNull null
+                        NotificationHelper.DebtReminderItem(d.personName, remaining, ((dueDay - today) / com.vsoft.app.util.DAY_MS).toInt(), d.type == com.vsoft.app.data.model.DebtType.I_OWE.name)
+                    }.sortedBy { it.daysLeft }
+                    if (due.isNotEmpty()) { NotificationHelper.ensureChannel(appContext); NotificationHelper.showDebtReminder(appContext, due) }
+                }
+
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
