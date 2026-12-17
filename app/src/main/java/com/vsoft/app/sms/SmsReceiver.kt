@@ -30,26 +30,26 @@ class SmsReceiver : BroadcastReceiver() {
         }
         if (messages == null || messages.isEmpty()) return
 
-        // A long SMS arrives as several parts from the same sender: stitch them back together.
-        val bodies = LinkedHashMap<String, StringBuilder>()
-        val stamps = HashMap<String, Long>()
-        for (message in messages) {
-            if (message == null) continue
-            val sender = message.originatingAddress ?: message.displayOriginatingAddress ?: ""
-            bodies.getOrPut(sender) { StringBuilder() }.append(message.messageBody ?: "")
-            if (!stamps.containsKey(sender)) stamps[sender] = message.timestampMillis
-        }
-        if (bodies.isEmpty()) return
+        val parts = groupSmsParts(messages.mapNotNull { message ->
+            message?.let {
+                SmsPartInput(
+                    sender = it.originatingAddress ?: it.displayOriginatingAddress ?: "",
+                    body = it.messageBody ?: "",
+                    timestamp = it.timestampMillis
+                )
+            }
+        })
+        if (parts.isEmpty()) return
 
         val inRial = SmsSettings.amountsInRial(app)
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                withTimeout(8_000L) {
+                withTimeout(15_000L) {
                     val repo = EntryPointAccessors.fromApplication(app, SmsEntryPoint::class.java).smsInboxRepository()
                     var latest: SmsInboxEntity? = null
-                    for ((sender, body) in bodies) {
-                        val stored = repo.ingest(sender, body.toString(), stamps[sender] ?: 0L, inRial)
+                    for (part in parts) {
+                        val stored = repo.ingest(part.sender, part.body, part.timestamp, inRial)
                         if (stored != null) latest = stored
                     }
                     val newest = latest
@@ -63,3 +63,23 @@ class SmsReceiver : BroadcastReceiver() {
         }
     }
 }
+
+internal data class SmsPartInput(val sender: String, val body: String, val timestamp: Long)
+internal data class SmsGroupedPart(val sender: String, val body: String, val timestamp: Long)
+internal fun groupSmsParts(messages: List<SmsPartInput>): List<SmsGroupedPart> {
+    val result = ArrayList<SmsGroupedPart>()
+    var lastLength = 0
+    for (message in messages) {
+        val previous = result.lastOrNull()
+        val continues = previous != null && previous.sender == message.sender &&
+            lastLength >= FULL_SEGMENT_MIN && previous.timestamp == message.timestamp
+        if (continues) {
+            result[result.lastIndex] = previous!!.copy(body = previous.body + message.body)
+        } else {
+            result.add(SmsGroupedPart(message.sender, message.body, message.timestamp))
+        }
+        lastLength = message.body.length
+    }
+    return result
+}
+private const val FULL_SEGMENT_MIN = 60
