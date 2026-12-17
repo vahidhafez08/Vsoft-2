@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Info
@@ -109,12 +110,13 @@ fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {
     val displayName = name.ifBlank { stringResource(R.string.default_user_name) }
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var pinEnabled by remember { mutableStateOf(PinStore.isEnabled(context)) }
     var secureScreen by remember { mutableStateOf(PinStore.isSecureScreen(context)) }
     var reminderHour by remember { mutableIntStateOf(ReminderScheduler.getHour(context)) }
-    // 0 = none, 1 = edit name, 2 = privacy, 3 = about, 4 = logout confirm, 5 = restore confirm
+    // 0 = none, 1 = edit name, 2 = privacy, 3 = about, 4 = logout confirm, 5 = restore confirm, 10 = language
     var dialog by rememberSaveable { mutableIntStateOf(0) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     val versionName = remember {
@@ -228,9 +230,11 @@ fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {
 
         // General
         VCard {
-            SettingsRow(Icons.Filled.Language, BrandBlue, "زبان", onClick = {
-                Toast.makeText(context, "فعلاً فقط زبان فارسی پشتیبانی می‌شود", Toast.LENGTH_SHORT).show()
-            })
+            SettingsRow(
+                Icons.Filled.Language, BrandBlue, "زبان",
+                subtitle = if (language == "en") "English" else "فارسی",
+                onClick = { dialog = 10 }
+            )
             RowDivider()
             SettingsRow(
                 Icons.Filled.Info, BrandBlue, "آموزش برنامه",
@@ -394,6 +398,15 @@ fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {
     }
 
     when (dialog) {
+        10 -> LanguageSheet(
+            current = language,
+            onDismiss = { dialog = 0 },
+            onSelect = { code ->
+                viewModel.setLanguage(code)
+                dialog = 0
+                (context as? Activity)?.recreate()
+            }
+        )
         1 -> NameSheet(
             current = name,
             onDismiss = { dialog = 0 },
@@ -663,6 +676,40 @@ private fun NameSheet(current: String, onDismiss: () -> Unit, onSave: (String) -
             }
             FormPrimaryButton(stringResource(R.string.save), valid, false) { if (valid) onSave(clean) }
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.textSecondary) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LanguageSheet(current: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
+    val c = Vsoft.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = c.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("زبان / Language", color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            listOf("fa" to ("فارسی" to "Persian"), "en" to ("English" to "انگلیسی")).forEach { (code, labels) ->
+                val selected = current == code
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(if (selected) BrandBlue.copy(alpha = .10f) else c.surfaceHigh)
+                        .clickable { onSelect(code) }
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(labels.first, color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(labels.second, color = c.textSecondary, fontSize = 12.sp)
+                    }
+                    if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = BrandBlue)
+                }
+            }
         }
     }
 }
