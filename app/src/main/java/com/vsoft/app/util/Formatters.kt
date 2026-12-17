@@ -8,7 +8,8 @@ const val DAY_MS = 86_400_000L
 private val persianDigitChars = charArrayOf('۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹')
 
 fun String.toPersianDigits(): String =
-    map { if (it in '0'..'9') persianDigitChars[it - '0'] else it }.joinToString("")
+    if (!AppLocale.isFa) this
+    else map { if (it in '0'..'9') persianDigitChars[it - '0'] else it }.joinToString("")
 
 fun String.toLatinDigits(): String =
     map {
