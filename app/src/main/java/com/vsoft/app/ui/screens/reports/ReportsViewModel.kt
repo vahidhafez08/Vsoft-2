@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-data class CatSlice(val name: String, val amount: Long)
+data class CatSlice(val name: String, val amount: Long, val members: List<String> = listOf(name))
 
 data class ReportsUi(
     val rangeLabel: String = "",
@@ -39,6 +39,7 @@ data class ReportsUi(
     val expenseSeries: List<Long> = emptyList(),
     val expenseCats: List<CatSlice> = emptyList(),
     val incomeCats: List<CatSlice> = emptyList(),
+    val periodTxs: List<TransactionEntity> = emptyList(),
     val jobIncome: Long = 0L,
     val includeJobIncome: Boolean = true,
     val loaded: Boolean = false
@@ -75,7 +76,8 @@ private fun slices(txs: List<TransactionEntity>, income: Boolean): List<CatSlice
         .map { e -> CatSlice(e.key, e.value.sumOf { t -> t.amount }) }
         .sortedByDescending { it.amount }
     if (sorted.size <= 6) return sorted
-    return sorted.take(5) + CatSlice("سایر", sorted.drop(5).sumOf { it.amount })
+    val rest = sorted.drop(5)
+    return sorted.take(5) + CatSlice("سایر دسته‌ها", rest.sumOf { it.amount }, rest.map { it.name })
 }
 
 @HiltViewModel
@@ -199,6 +201,7 @@ class ReportsViewModel @Inject constructor(
             expenseSeries = exp.take(visible),
             expenseCats = slices(txs, false),
             incomeCats = slices(txs, true),
+            periodTxs = txs,
             jobIncome = jobIncome,
             includeJobIncome = includeJobs,
             loaded = true
