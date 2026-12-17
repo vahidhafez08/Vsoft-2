@@ -1,2 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Vesta</string></resources>
+<resources>
+    <string name="app_name">Vesta</string>
+    <string name="default_user_name">کاربر</string>
+    <string name="name_sheet_title">نام شما</string>
+    <string name="name_sheet_subtitle">نامی که در صفحه اصلی و پروفایل نمایش داده می‌شود</string>
+    <string name="name_label">نام</string>
+    <string name="name_placeholder">نام خود را وارد کنید</string>
+    <string name="save">ذخیره</string>
+    <string name="cancel">انصراف</string>
+</resources>
