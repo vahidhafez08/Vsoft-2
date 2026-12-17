@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.vsoft.app.data.model.TransactionEntity
 import com.vsoft.app.data.model.AccountEntity
 import com.vsoft.app.data.repository.FinanceRepository
+import com.vsoft.app.data.repository.BalanceSnapshot
+import com.vsoft.app.data.repository.balanceSnapshotFor
 import com.vsoft.app.util.dayLabel
 import com.vsoft.app.util.startOfDay
 import com.vsoft.app.util.toLatinDigits
@@ -56,6 +58,11 @@ class TransactionsViewModel @Inject constructor(
         combine(repository.observeTransactions(), repository.observeAccounts(), filters) { all, accounts, f -> build(all, accounts, f) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionsUiState())
+
+    fun snapshotFor(tx: TransactionEntity): kotlinx.coroutines.flow.Flow<BalanceSnapshot?> =
+        combine(repository.observeAccounts(), repository.observeTransactions(), repository.observeTransfers()) { a, t, tr ->
+            balanceSnapshotFor(tx, a, t, tr)
+        }.flowOn(Dispatchers.Default)
 
     fun setFilters(f: TxFilters) {
         filters.value = f
