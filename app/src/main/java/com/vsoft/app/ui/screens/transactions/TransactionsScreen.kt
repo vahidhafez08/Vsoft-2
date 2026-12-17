@@ -54,14 +54,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,7 +80,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.data.model.TransactionEntity
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.ui.components.AccountLogo
 import com.vsoft.app.ui.components.AnimatedMoney
 import com.vsoft.app.ui.components.CategoryLogo
@@ -118,7 +110,6 @@ fun TransactionsScreen(
     var type by rememberSaveable { mutableIntStateOf(0) }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var accountFilter by rememberSaveable { mutableStateOf<Long?>(null) }
-    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val focus: FocusManager = LocalFocusManager.current
     val context = LocalContext.current
@@ -403,7 +394,7 @@ private fun TxRow(
 ) {
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape)
+        modifier.fillMaxWidth().clip(shape)
             .background(if (selected) IncomeGreen.copy(alpha = 0.12f) else Vsoft.colors.surface)
             .border(if (selected) 2.dp else 1.dp, if (selected) IncomeGreen else Vsoft.colors.outline, shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
