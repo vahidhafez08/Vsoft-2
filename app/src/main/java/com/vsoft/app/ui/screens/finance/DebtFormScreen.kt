@@ -53,6 +53,8 @@ class DebtFormViewModel @Inject constructor(
     var dateMillis by mutableLongStateOf(System.currentTimeMillis())
     var dueEnabled by mutableStateOf(false)
     var dueMillis by mutableLongStateOf(System.currentTimeMillis() + 30L * DAY_MS)
+    var reminderEnabled by mutableStateOf(false)
+    var reminderDays by mutableIntStateOf(1)
     var loading by mutableStateOf(isEdit)
         private set
     var saving by mutableStateOf(false)
@@ -72,6 +74,8 @@ class DebtFormViewModel @Inject constructor(
                 type = debt.type
                 dateMillis = debt.dateMillis
                 debt.dueDateMillis?.let { dueEnabled = true; dueMillis = it }
+                reminderEnabled = debt.reminderEnabled
+                reminderDays = debt.reminderDaysBefore
             }
             loading = false
         }
@@ -89,7 +93,9 @@ class DebtFormViewModel @Inject constructor(
                     totalAmount = amount,
                     dateMillis = dateMillis,
                     dueDateMillis = if (dueEnabled) dueMillis else null,
-                    note = note.trim()
+                    note = note.trim(),
+                    reminderEnabled = dueEnabled && reminderEnabled,
+                    reminderDaysBefore = reminderDays
                 ))
                 onDone()
             } finally {
@@ -130,9 +136,18 @@ fun DebtFormScreen(onBack: () -> Unit, vm: DebtFormViewModel = hiltViewModel()) 
             FormCard(Icons.Default.CalendarMonth, "تاریخ‌ها") {
                 FormPickerRow(Icons.Default.CalendarMonth, FormFormat.date(vm.dateMillis),
                     "تاریخ ثبت · ${FormFormat.weekday(vm.dateMillis)}", onClick = { picking = DebtDatePick.REGISTERED })
-                FormSwitchRow("تاریخ سررسید", "برای نمایش وضعیت و تأخیر", vm.dueEnabled) { vm.dueEnabled = it }
-                if (vm.dueEnabled) FormPickerRow(Icons.Default.Schedule, FormFormat.date(vm.dueMillis),
-                    "سررسید · ${FormFormat.weekday(vm.dueMillis)}", onClick = { picking = DebtDatePick.DUE })
+                FormSwitchRow("تاریخ سررسید", "برای نمایش وضعیت و تأخیر", vm.dueEnabled) { vm.dueEnabled = it; if (!it) vm.reminderEnabled = false }
+                if (vm.dueEnabled) {
+                    FormPickerRow(Icons.Default.Schedule, FormFormat.date(vm.dueMillis),
+                        "سررسید · ${FormFormat.weekday(vm.dueMillis)}", onClick = { picking = DebtDatePick.DUE })
+                    FormSwitchRow("یادآوری با نوتیفیکیشن", "تا فراموش نکنم", vm.reminderEnabled) { vm.reminderEnabled = it }
+                    if (vm.reminderEnabled) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0 to "روز سررسید", 1 to "۱ روز قبل", 3 to "۳ روز قبل", 7 to "۷ روز قبل").forEach { (d, label) -> FormChip(label, vm.reminderDays == d) { vm.reminderDays = d } }
+                        }
+                        Text("یادآوری در ساعتی که در تنظیمات برنامه برای یادآوری‌ها انتخاب کرده‌ای ارسال می‌شود.", color = c.textSecondary, fontSize = 11.sp)
+                    }
+                }
             }
             FormCard(Icons.Default.Description, "توضیحات (اختیاری)") {
                 FormTextField(value = vm.note, onValueChange = { vm.note = it.take(250) },
