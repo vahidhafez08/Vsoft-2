@@ -22,6 +22,7 @@ class SettingsViewModel @Inject constructor(
     val userName: StateFlow<String> = repo.userName
     val themeMode: StateFlow<Int> = repo.themeMode
     val notifications: StateFlow<Boolean> = repo.notifications
+    val language: StateFlow<String> = repo.language
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -29,6 +30,7 @@ class SettingsViewModel @Inject constructor(
     fun setUserName(name: String) = repo.setUserName(name)
     fun setThemeMode(mode: Int) = repo.setThemeMode(mode)
     fun setNotifications(enabled: Boolean) = repo.setNotifications(enabled)
+    fun setLanguage(code: String) = repo.setLanguage(code)
     fun resetSettings() = repo.resetSettings()
 
     fun backupTo(uri: Uri) {
