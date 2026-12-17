@@ -1,5 +1,6 @@
 package com.vsoft.app.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -75,7 +76,9 @@ data class DebtEntity(
     val dueDateMillis: Long? = null,
     val note: String = "",
     val isSettled: Boolean = false,
-    val isManuallySettled: Boolean = false
+    val isManuallySettled: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val reminderEnabled: Boolean = false,
+    @ColumnInfo(defaultValue = "1") val reminderDaysBefore: Int = 1
 )
 
 
