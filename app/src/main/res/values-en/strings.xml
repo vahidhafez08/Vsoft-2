@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vesta</string>
+    <string name="default_user_name">User</string>
+    <string name="name_sheet_title">Your name</string>
+    <string name="name_sheet_subtitle">The name shown on your home screen and profile</string>
+    <string name="name_label">Name</string>
+    <string name="name_placeholder">Enter your name</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+</resources>
