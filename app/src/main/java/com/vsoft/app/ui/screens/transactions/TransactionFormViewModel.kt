@@ -58,6 +58,7 @@ class TransactionFormViewModel @Inject constructor(
     var attachmentName by mutableStateOf<String?>(null)
     var saving by mutableStateOf(false)
     private var originalTitle: String? = null
+    private var original: TransactionEntity? = null
     private val _done = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val done = _done.asSharedFlow()
 
@@ -81,6 +82,7 @@ class TransactionFormViewModel @Inject constructor(
                 UiEvents.show("تراکنش پیدا نشد")
                 _done.tryEmit(Unit)
             } else {
+                original = tx
                 isIncome = tx.isIncome
                 category = tx.category
                 amountRaw = tx.amount.toString()
@@ -106,6 +108,19 @@ class TransactionFormViewModel @Inject constructor(
         } catch (_: Exception) { null } ?: "فایل انتخاب‌شده"
     }
     fun clearAttachment() { attachmentUri = null; attachmentName = null }
+
+    fun delete() {
+        val tx = original ?: return
+        if (saving) return
+        saving = true
+        safeLaunch {
+            try {
+                finance.deleteTransaction(tx)
+                UiEvents.show("تراکنش حذف شد")
+                _done.tryEmit(Unit)
+            } finally { saving = false }
+        }
+    }
 
     fun save() {
         if (!canSave) return
