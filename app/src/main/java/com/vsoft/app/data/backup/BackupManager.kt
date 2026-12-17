@@ -224,7 +224,8 @@ class BackupManager @Inject constructor(
             id = requiredLong("id"), personName = requiredString("personName"), type = requiredString("type"),
             totalAmount = requiredLong("totalAmount"), dateMillis = requiredLong("dateMillis"),
             dueDateMillis = optionalNullableLong("dueDateMillis"), note = optionalString("note", ""),
-            isSettled = optionalBoolean("isSettled", false), isManuallySettled = optionalBoolean("isManuallySettled", false)
+            isSettled = optionalBoolean("isSettled", false), isManuallySettled = optionalBoolean("isManuallySettled", false),
+            reminderEnabled = optionalBoolean("reminderEnabled", false), reminderDaysBefore = optionalInt("reminderDaysBefore", 1).coerceIn(0, 30)
         ) }
         val investmentTypes = if (!tableObject.has("investment_types") || tableObject.isNull("investment_types")) emptyList() else tableObject.requiredArray("investment_types").mapObjects { InvestmentTypeEntity(
             id=requiredLong("id"),name=requiredString("name"),iconKey=requiredString("iconKey"),colorHex=requiredString("colorHex"),unitLabel=requiredString("unitLabel"),isDefault=optionalBoolean("isDefault",false)
@@ -435,6 +436,7 @@ class BackupManager @Inject constructor(
         .put("totalAmount", totalAmount).put("dateMillis", dateMillis)
         .put("dueDateMillis", dueDateMillis ?: JSONObject.NULL).put("note", note)
         .put("isSettled", isSettled).put("isManuallySettled", isManuallySettled)
+        .put("reminderEnabled", reminderEnabled).put("reminderDaysBefore", reminderDaysBefore)
 
     private fun InvestmentTypeEntity.toJson() = JSONObject()
         .put("id",id).put("name",name).put("iconKey",iconKey).put("colorHex",colorHex).put("unitLabel",unitLabel).put("isDefault",isDefault)
