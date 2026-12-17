@@ -1,6 +1,7 @@
 package com.vsoft.app.ui.screens.reports
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -47,8 +48,9 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val includeJobIncome by viewModel.includeJobIncome.collectAsStateWithLifecycle()
     var period by rememberSaveable { mutableIntStateOf(1) }
     var catTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedSlice by remember { mutableStateOf<CatSlice?>(null) }
 
-    LaunchedEffect(period) { viewModel.setPeriod(period) }
+    LaunchedEffect(period) { viewModel.setPeriod(period); selectedSlice = null }
 
     Column(
         modifier = Modifier
@@ -133,7 +135,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
         VCard {
             Text("دسته‌بندی‌ها", color = Vsoft.colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
-            SegmentedTabs(items = listOf("هزینه‌ها", "درآمدها"), selected = catTab, onSelect = { catTab = it })
+            SegmentedTabs(items = listOf("هزینه‌ها", "درآمدها"), selected = catTab, onSelect = { catTab = it; selectedSlice = null })
             Spacer(Modifier.height(14.dp))
 
             val list = if (catTab == 0) s.expenseCats else s.incomeCats
@@ -155,7 +157,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                 list.forEachIndexed { i, c ->
                     key(c.name) {
                         val pct = (c.amount * 100.0 / total).roundToInt().coerceIn(0, 100)
-                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clip(CircleShape).clickable { selectedSlice = c }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(10.dp).clip(CircleShape).background(palette[i % palette.size]))
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -166,11 +168,18 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                             Text(JCal.fa(pct) + "٪", color = Vsoft.colors.textSecondary, fontSize = 12.sp)
                             Spacer(Modifier.width(10.dp))
                             Text(c.amount.toMoney(), color = Vsoft.colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Spacer(Modifier.width(6.dp))
+                            androidx.compose.material3.Icon(Icons.Filled.ChevronLeft, contentDescription = "جزئیات", tint = Vsoft.colors.textSecondary, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
             }
         }
+    }
+    selectedSlice?.let { slice ->
+        CategoryDetailSheet(slice = slice, isIncome = catTab == 1, periodTxs = s.periodTxs,
+            periodTotal = (if (catTab == 0) s.expenseCats else s.incomeCats).sumOf { it.amount },
+            periodLabel = s.rangeLabel, onDismiss = { selectedSlice = null })
     }
 }
 
