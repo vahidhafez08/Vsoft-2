@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.vsoft.app.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.ui.components.AddTransactionSheet
@@ -73,6 +75,7 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val smsPending by smsBadge.pendingCount.collectAsStateWithLifecycle()
     val userName by settingsViewModel.userName.collectAsStateWithLifecycle()
+    val displayName = userName.ifBlank { stringResource(R.string.default_user_name) }
     val isDark = Vsoft.colors.isDark
 
     val balanceBrush = if (isDark)
@@ -105,11 +108,11 @@ fun HomeScreen(
                     .background(Brush.linearGradient(listOf(BrandBlue, BrandPurple))),
                 contentAlignment = Alignment.Center
             ) {
-                Text(userName.trim().firstOrNull()?.toString() ?: "؟", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(displayName.trim().firstOrNull()?.toString() ?: "؟", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("سلام $userName", color = Vsoft.colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("سلام $displayName", color = Vsoft.colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text("امروز یک قدم به اهداف نزدیک‌تر هستی", color = Vsoft.colors.textSecondary, fontSize = 11.sp)
             }
             Icon(Icons.Filled.Notifications, contentDescription = "اعلان‌ها", tint = Vsoft.colors.textSecondary)
