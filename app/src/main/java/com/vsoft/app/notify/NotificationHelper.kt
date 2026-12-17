@@ -14,9 +14,12 @@ import androidx.core.content.ContextCompat
 import com.vsoft.app.MainActivity
 import com.vsoft.app.R
 import com.vsoft.app.util.toPersianDigits
+import com.vsoft.app.util.toMoney
 
 object NotificationHelper {
     const val CHANNEL_ID = "task_reminders"
+    const val DEBT_CHANNEL_ID = "debt_reminders"
+    data class DebtReminderItem(val name: String, val remaining: Long, val daysLeft: Int, val isOwe: Boolean)
 
     fun ensureChannel(context: Context) {
         try {
@@ -30,9 +33,22 @@ object NotificationHelper {
                 description = "یادآوری روزانه‌ی کارهای امروز و عقب‌افتاده"
             }
             manager.createNotificationChannel(channel)
+            manager.createNotificationChannel(NotificationChannel(DEBT_CHANNEL_ID, "یادآوری بدهی و طلب", NotificationManager.IMPORTANCE_DEFAULT))
         } catch (_: Exception) {
             // Notifications must never prevent the app from opening.
         }
+    }
+
+    fun showDebtReminder(context: Context, items: List<DebtReminderItem>) {
+        if (items.isEmpty() || !canPost(context)) return
+        try {
+            val launch = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+            val pi = PendingIntent.getActivity(context, 2003, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            fun whenText(d: Int) = when { d < 0 -> "${(-d).toString().toPersianDigits()} روز از سررسید گذشته"; d == 0 -> "سررسید امروز است"; d == 1 -> "سررسید فردا"; else -> "${d.toString().toPersianDigits()} روز تا سررسید" }
+            val message = if (items.size == 1) { val i = items[0]; (if (i.isOwe) "پرداخت بدهی به " else "دریافت طلب از ") + i.name + " · " + i.remaining.toMoney() + " تومان · " + whenText(i.daysLeft) } else "${items.size.toString().toPersianDigits()} بدهی/طلب نیاز به پیگیری دارد"
+            val n = NotificationCompat.Builder(context, DEBT_CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_vesta).setContentTitle("یادآوری بدهی و طلب").setContentText(message).setStyle(NotificationCompat.BigTextStyle().bigText(message)).setContentIntent(pi).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_DEFAULT).build()
+            NotificationManagerCompat.from(context).notify(1002, n)
+        } catch (_: SecurityException) { } catch (_: Exception) { }
     }
 
     fun canPost(context: Context): Boolean {
