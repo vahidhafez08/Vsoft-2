@@ -22,6 +22,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import javax.inject.Inject
 
+const val MANUAL_UNIT = "manual"
+
 data class InvestmentsUiState(val types:List<InvestmentTypeEntity> = emptyList(),val items:List<InvestmentEntity> = emptyList()) {
     val summary:PortfolioSummary get()=InvestmentCalculator.summarize(items)
 }
@@ -75,6 +77,7 @@ class InvestmentsViewModel @Inject constructor(
                         val types = repo.observeTypes().first()
                         val items = repo.observeInvestments().first()
                         items.filter { it.status == "ACTIVE" }.forEach { item ->
+                            if (item.marketUnit == MANUAL_UNIT) return@forEach
                             val type = types.firstOrNull { it.id == item.typeId } ?: return@forEach
                             val symbol = item.marketSymbol ?: resolveMarketSymbol(type.name, item.title) ?: return@forEach
                             val price = priceBySymbol[symbol] ?: return@forEach
@@ -183,6 +186,30 @@ class InvestmentsViewModel @Inject constructor(
             UiEvents.show("ثبت انجام نشد؛ دریافت قیمت معتبر از بازار ممکن نبود")
             false
         }
+    }
+
+    /** ثبت دستی دارایی بدون وابستگی به اینترنت یا قیمت بازار. */
+    suspend fun saveManual(typeId: Long, title: String, quantity: Double, buyPrice: Double, currentPrice: Double?, note: String): Boolean {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isBlank()) { UiEvents.show("عنوان دارایی را وارد کنید"); return false }
+        if (!quantity.isFinite() || quantity <= 0.0 || !buyPrice.isFinite() || buyPrice <= 0.0) {
+            UiEvents.show("مقدار و قیمت خرید باید معتبر و بزرگ‌تر از صفر باشند"); return false
+        }
+        if (currentPrice != null && (!currentPrice.isFinite() || currentPrice <= 0.0)) {
+            UiEvents.show("قیمت فعلی معتبر نیست"); return false
+        }
+        return try {
+            val invested = BigDecimal.valueOf(quantity).multiply(BigDecimal.valueOf(buyPrice))
+                .setScale(0, RoundingMode.HALF_UP).longValueExact()
+            if (invested <= 0L) { UiEvents.show("ارزش سرمایه باید بزرگ‌تر از صفر باشد"); return false }
+            val now = System.currentTimeMillis()
+            repo.save(InvestmentEntity(typeId = typeId, title = cleanTitle.take(60), investedAmount = invested,
+                buyPrice = buyPrice, quantity = quantity, currentPrice = currentPrice,
+                priceUpdatedAtMillis = if (currentPrice != null) now else null, buyDateMillis = now,
+                note = note.trim(), marketSymbol = null, marketUnit = MANUAL_UNIT))
+            UiEvents.show("سرمایه ذخیره شد")
+            true
+        } catch (_: Exception) { UiEvents.show("ذخیره انجام نشد"); false }
     }
 
     fun updateInvestment(item: InvestmentEntity, quantity: Double, buyPrice: Double, note: String, onSaved: () -> Unit) = viewModelScope.launch {
