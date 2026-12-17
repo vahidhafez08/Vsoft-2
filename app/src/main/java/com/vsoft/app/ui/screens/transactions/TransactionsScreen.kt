@@ -171,20 +171,6 @@ fun TransactionsScreen(
         viewModel.setFilters(TxFilters(query, type, category, accountFilter))
     }
 
-    fun deleteWithUndo(tx: TransactionEntity) {
-        viewModel.delete(tx)
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(
-                message = "تراکنش حذف شد",
-                actionLabel = "بازگردانی",
-                duration = SnackbarDuration.Short
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                viewModel.restore(tx)
-            }
-        }
-    }
 
     Box(Modifier.fillMaxSize().background(Vsoft.colors.bg)) {
         LazyColumn(
@@ -327,16 +313,10 @@ fun TransactionsScreen(
                             if (selectedIds.isNotEmpty()) toggleSelection(tx)
                             else onOpenTransactionForm(tx.id, if (tx.isIncome) "income" else "expense")
                         },
-                        onDelete = { deleteWithUndo(tx) }
                     )
                 }
             }
         }
-
-        SnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)
-        )
 
         if (selectedIds.isEmpty()) {
             SpeedDialFab(
@@ -401,7 +381,7 @@ private fun DayHeader(label: String, net: Long, modifier: Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TxRow(
     tx: TransactionEntity,
@@ -410,102 +390,37 @@ private fun TxRow(
     selected: Boolean,
     selectionMode: Boolean,
     onLongClick: () -> Unit,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
+    onClick: () -> Unit
 ) {
-    val currentDelete by rememberUpdatedState(onDelete)
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value != SwipeToDismissBoxValue.Settled) {
-                currentDelete()
-                true
-            } else {
-                false
-            }
-        }
-    )
     val shape = RoundedCornerShape(18.dp)
-
-    SwipeToDismissBox(
-        state = dismissState,
-        modifier = modifier,
-        backgroundContent = {
-            val armed = dismissState.targetValue != SwipeToDismissBoxValue.Settled
-            val bg by animateColorAsState(
-                targetValue = if (armed) ExpenseRed else ExpenseRed.copy(alpha = 0.14f),
-                label = "swipeBg"
-            )
-            val iconTint by animateColorAsState(
-                targetValue = if (armed) Color.White else ExpenseRed,
-                label = "swipeIcon"
-            )
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .background(bg)
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Icon(Icons.Filled.Delete, contentDescription = null, tint = iconTint)
-                Icon(Icons.Filled.Delete, contentDescription = null, tint = iconTint)
-            }
-        }
+    Row(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (selected) IncomeGreen.copy(alpha = 0.12f) else Vsoft.colors.surface)
+            .border(if (selected) 2.dp else 1.dp, if (selected) IncomeGreen else Vsoft.colors.outline, shape)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(if (selected) IncomeGreen.copy(alpha = 0.12f) else Vsoft.colors.surface)
-                .border(if (selected) 2.dp else 1.dp, if (selected) IncomeGreen else Vsoft.colors.outline, shape)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (selectionMode) {
-                Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(if (selected) IncomeGreen else Vsoft.colors.surfaceHigh).border(1.dp, if (selected) IncomeGreen else Vsoft.colors.outline, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                    if (selected) Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                }
-                Spacer(Modifier.width(8.dp))
-            }
-            CategoryLogo(tx.category, 44.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    tx.title,
-                    color = Vsoft.colors.textPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    tx.category + " • " + formatTime(tx.dateMillis),
-                    color = Vsoft.colors.textSecondary,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (accountName != null) {
-                    Text(accountName, color = Vsoft.colors.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+        if (selectionMode) {
+            Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(if (selected) IncomeGreen else Vsoft.colors.surfaceHigh).border(1.dp, if (selected) IncomeGreen else Vsoft.colors.outline, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                if (selected) Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(16.dp))
             }
             Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    (if (tx.isIncome) "+" else "−") + tx.amount.toMoney(),
-                    color = if (tx.isIncome) IncomeGreen else ExpenseRed,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
-                Text("تومان", color = Vsoft.colors.textSecondary, fontSize = 10.sp)
-            }
+        }
+        CategoryLogo(tx.category, 44.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tx.title, color = Vsoft.colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tx.category + " • " + formatTime(tx.dateMillis), color = Vsoft.colors.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (accountName != null) Text(accountName, color = Vsoft.colors.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text((if (tx.isIncome) "+" else "−") + tx.amount.toMoney(), color = if (tx.isIncome) IncomeGreen else ExpenseRed, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("تومان", color = Vsoft.colors.textSecondary, fontSize = 10.sp)
         }
     }
 }
-
 
 @Composable
 private fun InvoiceGlassFab(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
