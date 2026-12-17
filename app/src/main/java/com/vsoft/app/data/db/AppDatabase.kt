@@ -12,7 +12,7 @@ import com.vsoft.app.data.model.*
         SiteEntity::class, FloorEntity::class, WorkItemEntity::class, WorkLogEntity::class, SitePaymentEntity::class, ManualDailyReportEntity::class,
         SmsInboxEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -162,5 +162,12 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
                 "`createdAtMillis` INTEGER NOT NULL)"
         )
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sms_inbox_fingerprint` ON `sms_inbox` (`fingerprint`)")
+    }
+}
+
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `debts` ADD COLUMN `reminderEnabled` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `debts` ADD COLUMN `reminderDaysBefore` INTEGER NOT NULL DEFAULT 1")
     }
 }
