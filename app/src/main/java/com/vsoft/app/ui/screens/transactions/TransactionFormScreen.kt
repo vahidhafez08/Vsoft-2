@@ -53,13 +53,19 @@ fun TransactionFormScreen(onBack: () -> Unit, vm: TransactionFormViewModel = hil
     val categoryNames = vm.categoryNames()
     val debts by vm.debts.collectAsState()
     var debtExpanded by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     FormScaffold(
         title = if (vm.isEdit) "ویرایش تراکنش" else "افزودن تراکنش",
         subtitle = "ثبت درآمد و هزینه",
         icon = Icons.Default.AccountBalanceWallet,
         onBack = onBack,
-        bottomBar = { FormPrimaryButton("ذخیره تراکنش", vm.canSave, vm.saving) { vm.save() } }
+        bottomBar = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FormPrimaryButton("ذخیره تراکنش", vm.canSave, vm.saving) { vm.save() }
+            if (vm.isEdit) androidx.compose.material3.TextButton(onClick = { showDeleteConfirm = true }, enabled = !vm.saving, modifier = Modifier.fillMaxWidth()) {
+                Text("حذف تراکنش", color = com.vsoft.app.ui.theme.ExpenseRed, fontWeight = FontWeight.Bold)
+            }
+        } }
     ) {
         FormTypeToggle(vm.isIncome) { vm.isIncome = it; vm.category = null }
         FormCard(Icons.Default.GridView, "دسته‌بندی") {
@@ -135,6 +141,13 @@ fun TransactionFormScreen(onBack: () -> Unit, vm: TransactionFormViewModel = hil
             }
         }
     }
+    if (showDeleteConfirm) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showDeleteConfirm = false },
+        title = { Text("حذف تراکنش؟") },
+        text = { Text("این تراکنش برای همیشه حذف می‌شود و موجودی کارت و وضعیت بدهی مرتبط دوباره محاسبه می‌شود.") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { showDeleteConfirm = false; vm.delete() }) { Text("حذف", color = com.vsoft.app.ui.theme.ExpenseRed) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { showDeleteConfirm = false }) { Text("انصراف") } }
+    )
     if (showDate) FormDatePickerSheet(vm.dayMillis, { vm.dayMillis = it; showDate = false }, { showDate = false })
     if (showTime) FormTimePickerSheet(vm.hour, vm.minute, { h, m -> vm.hour = h; vm.minute = m; showTime = false }, { showTime = false })
     if (showAccounts) FormAccountSheet(accounts, vm.accountId, { vm.accountId = it; showAccounts = false }, { showAccounts = false })
