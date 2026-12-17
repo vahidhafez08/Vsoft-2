@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.data.model.TransactionEntity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vsoft.app.ui.components.AccountLogo
 import com.vsoft.app.ui.components.AnimatedMoney
 import com.vsoft.app.ui.components.CategoryLogo
@@ -123,6 +124,7 @@ fun TransactionsScreen(
     val context = LocalContext.current
     val invoiceDarkTheme = Vsoft.colors.isDark
     val selectedIds = remember { androidx.compose.runtime.mutableStateListOf<Long>() }
+    var detailTx by remember { mutableStateOf<TransactionEntity?>(null) }
     var invoiceFile by remember { mutableStateOf<File?>(null) }
     var invoiceImageFile by remember { mutableStateOf<File?>(null) }
     var showInvoiceActions by remember { mutableStateOf(false) }
@@ -311,7 +313,7 @@ fun TransactionsScreen(
                         onLongClick = { if (selectedIds.isEmpty()) selectedIds.add(tx.id) else toggleSelection(tx) },
                         onClick = {
                             if (selectedIds.isNotEmpty()) toggleSelection(tx)
-                            else onOpenTransactionForm(tx.id, if (tx.isIncome) "income" else "expense")
+                            else detailTx = tx
                         },
                     )
                 }
@@ -331,6 +333,13 @@ fun TransactionsScreen(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 92.dp)
             )
         }
+    }
+
+    detailTx?.let { tx ->
+        val snap by remember(tx.id) { viewModel.snapshotFor(tx) }.collectAsStateWithLifecycle(initialValue = null)
+        TransactionDetailSheet(tx = tx, accountName = tx.accountId?.let { state.accountNames[it] }, snapshot = snap,
+            onEdit = { detailTx = null; onOpenTransactionForm(tx.id, if (tx.isIncome) "income" else "expense") },
+            onDismiss = { detailTx = null })
     }
 
     if (showInvoiceActions && invoiceFile != null && invoiceImageFile != null) {
