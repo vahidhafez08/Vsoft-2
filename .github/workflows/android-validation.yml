@@ -25,6 +25,15 @@ jobs:
           java-version: '17'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Warm up Gradle wrapper (retry)
+        shell: bash
+        run: |
+          for i in 1 2 3; do
+            if ./gradlew --version; then exit 0; fi
+            echo "Gradle wrapper download failed; retry $i/3"
+            sleep 10
+          done
+          exit 1
       - name: Assemble debug
         run: ./gradlew assembleDebug --stacktrace
       - name: Run unit tests
