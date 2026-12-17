@@ -6,6 +6,7 @@ import com.vsoft.app.data.db.AppDatabase
 import com.vsoft.app.ui.components.CustomCategories
 import com.vsoft.app.notify.NotificationHelper
 import com.vsoft.app.notify.ReminderScheduler
+import com.vsoft.app.util.AppLocale
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ class VsoftApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLocale.wrap(this)
         CustomCategories.init(this)
         try {
             NotificationHelper.ensureChannel(this)
