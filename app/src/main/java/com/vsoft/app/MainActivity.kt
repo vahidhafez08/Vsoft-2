@@ -1,6 +1,7 @@
 package com.vsoft.app
 
 import android.content.Intent
+import android.content.Context
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -12,11 +13,16 @@ import com.vsoft.app.security.PinStore
 import com.vsoft.app.sms.SmsNotifier
 import com.vsoft.app.ui.navigation.Routes
 import com.vsoft.app.util.NavRequests
+import com.vsoft.app.util.AppLocale
 import com.vsoft.app.ui.VsoftRoot
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Must run before super.onCreate(): swaps Theme.Vsoft.Splash for Theme.Vsoft.
         installSplashScreen()
