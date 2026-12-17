@@ -46,6 +46,7 @@ fun InvestmentDetailScreen(
     var quantity by remember(item?.id) { mutableStateOf(item?.quantity?.toString().orEmpty()) }
     var buyPrice by remember(item?.id) { mutableStateOf(item?.buyPrice?.toPlainNumber().orEmpty()) }
     var note by remember(item?.id) { mutableStateOf(item?.note.orEmpty()) }
+    var manualCurrentInput by remember(item?.id) { mutableStateOf(item?.currentPrice?.toPlainNumber().orEmpty()) }
     var saving by remember { mutableStateOf(false) }
 
     LaunchedEffect(item?.id) {
@@ -54,6 +55,7 @@ fun InvestmentDetailScreen(
 
     val parsedQuantity = quantity.toLatinDigits().toDoubleOrNull() ?: 0.0
     val parsedBuyPrice = buyPrice.toLatinDigits().replace(",", "").toDoubleOrNull() ?: 0.0
+    val parsedManualCurrent = manualCurrentInput.toLatinDigits().replace(",", "").toDoubleOrNull()
     val valid = item != null && parsedQuantity > 0.0 && parsedQuantity.isFinite() &&
         parsedBuyPrice > 0.0 && parsedBuyPrice.isFinite() &&
         com.vsoft.app.domain.InvestmentCalculator.investedFrom(parsedQuantity, parsedBuyPrice) != null
@@ -116,6 +118,12 @@ fun InvestmentDetailScreen(
                     }
                 }
 
+                if (item.marketUnit == MANUAL_UNIT && item.status == "ACTIVE") FormCard(Icons.Default.Refresh, "به‌روزرسانی قیمت دستی") {
+                    FormNumberField(raw = manualCurrentInput, onChange = { manualCurrentInput = it }, placeholder = "قیمت فعلی هر واحد", unit = "تومان", maxDigits = 15, groupThousands = true)
+                    TextButton(onClick = { parsedManualCurrent?.takeIf { it.isFinite() && it > 0.0 }?.let { vm.updatePrice(item, it) } }, enabled = parsedManualCurrent != null && parsedManualCurrent.isFinite() && parsedManualCurrent > 0.0) {
+                        Text("ثبت قیمت فعلی")
+                    }
+                }
                 FormCard(Icons.Default.TrendingUp, "سود و زیان") {
                     val profit = result?.profitLoss
                     val percent = result?.profitLossPercent
