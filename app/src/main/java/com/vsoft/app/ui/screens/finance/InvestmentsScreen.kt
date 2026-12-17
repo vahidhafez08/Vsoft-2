@@ -170,7 +170,7 @@ fun InvestmentsScreen(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(item.title.ifBlank { type?.name ?: "سرمایه" }, color = Vsoft.colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text(
-                                "${item.quantity.toGroupedNumber()} ${item.marketUnit?.let(::marketUnitLabel) ?: type?.unitLabel.orEmpty()}",
+                                "${item.quantity.toGroupedNumber()} ${item.marketUnit?.takeIf { it != MANUAL_UNIT }?.let(::marketUnitLabel) ?: type?.unitLabel.orEmpty()}",
                                 color = Vsoft.colors.textSecondary,
                                 fontSize = 11.sp
                             )
