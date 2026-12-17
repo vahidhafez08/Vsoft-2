@@ -108,6 +108,7 @@ interface DebtDao {
     @Query("SELECT * FROM debts ORDER BY isSettled ASC, dateMillis DESC") fun observeAll(): Flow<List<DebtEntity>>
     @Query("SELECT * FROM debts WHERE id = :id") suspend fun getById(id: Long): DebtEntity?
     @Query("SELECT * FROM debts") suspend fun getAllOnce(): List<DebtEntity>
+    @Query("SELECT * FROM debts WHERE isSettled = 0 AND reminderEnabled = 1 AND dueDateMillis IS NOT NULL") suspend fun getReminderCandidates(): List<DebtEntity>
     @Insert suspend fun insert(debt: DebtEntity): Long
     @Update suspend fun update(debt: DebtEntity)
     @Delete suspend fun delete(debt: DebtEntity)
