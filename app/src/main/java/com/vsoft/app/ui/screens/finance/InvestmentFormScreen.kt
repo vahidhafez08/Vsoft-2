@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import com.vsoft.app.ui.components.form.FormNumberField
 import com.vsoft.app.ui.components.form.FormPrimaryButton
 import com.vsoft.app.ui.components.form.FormScaffold
 import com.vsoft.app.ui.components.form.FormTextField
+import com.vsoft.app.ui.components.form.FormSwitchRow
 import com.vsoft.app.ui.theme.Vsoft
 import com.vsoft.app.util.toLatinDigits
 import com.vsoft.app.util.toMoney
@@ -55,6 +57,9 @@ fun InvestmentFormScreen(onBack: () -> Unit, vm: InvestmentsViewModel = hiltView
     var saving by remember { mutableStateOf(false) }
     var showTypeSheet by remember { mutableStateOf(false) }
     var pendingTypeName by remember { mutableStateOf<String?>(null) }
+    var manualOverride by rememberSaveable { mutableStateOf(false) }
+    var manualTitle by remember { mutableStateOf("") }
+    var manualCurrentInput by remember { mutableStateOf("") }
 
     LaunchedEffect(state.types) {
         if (typeId == 0L) typeId = state.types.firstOrNull()?.id ?: 0L
@@ -96,13 +101,18 @@ fun InvestmentFormScreen(onBack: () -> Unit, vm: InvestmentsViewModel = hiltView
         }
     }
 
-    LaunchedEffect(selectedPrice?.symbol) {
-        buyPriceInput = selectedPrice?.price?.toPlainNumber().orEmpty()
+    val marketBacked = allowedCategories.isNotEmpty()
+    val manualMode = manualOverride || !marketBacked || (!marketState.isLoading && availablePrices.isEmpty())
+    LaunchedEffect(selectedPrice?.symbol, manualMode) {
+        if (!manualMode) buyPriceInput = selectedPrice?.price?.toPlainNumber().orEmpty()
     }
     val parsedQuantity = quantity.toLatinDigits().toDoubleOrNull() ?: 0.0
     val parsedBuyPrice = buyPriceInput.toLatinDigits().replace(",", "").toDoubleOrNull() ?: 0.0
     val totalValue = selectedPrice?.let { parsedQuantity * it.price } ?: 0.0
     val investedValue = parsedQuantity * parsedBuyPrice
+    val parsedManualCurrent = manualCurrentInput.toLatinDigits().replace(",", "").toDoubleOrNull()
+    val manualInvested = parsedQuantity * parsedBuyPrice
+    val validManual = selectedType != null && manualTitle.isNotBlank() && parsedQuantity > 0.0 && parsedQuantity.isFinite() && parsedBuyPrice > 0.0 && parsedBuyPrice.isFinite() && manualInvested > 0.0 && manualInvested.isFinite() && manualInvested <= Long.MAX_VALUE.toDouble() && (manualCurrentInput.isBlank() || (parsedManualCurrent != null && parsedManualCurrent.isFinite() && parsedManualCurrent > 0.0))
     val valid = selectedType != null && selectedPrice != null && !marketState.isCached &&
         parsedQuantity > 0.0 && parsedQuantity.isFinite() &&
         parsedBuyPrice > 0.0 && parsedBuyPrice.isFinite() &&
@@ -115,13 +125,16 @@ fun InvestmentFormScreen(onBack: () -> Unit, vm: InvestmentsViewModel = hiltView
         icon = Icons.Default.TrendingUp,
         onBack = onBack,
         bottomBar = {
-            FormPrimaryButton("ذخیره سرمایه‌گذاری", valid && !saving, saving) {
+            FormPrimaryButton("ذخیره سرمایه‌گذاری", (if (manualMode) validManual else valid) && !saving, saving) {
                 scope.launch {
                     saving = true
                     try {
                         val price = selectedPrice
                         val type = selectedType
-                        if (price != null && type != null) {
+                        if (manualMode && type != null) {
+                            val saved = vm.saveManual(type.id, manualTitle, parsedQuantity, parsedBuyPrice, if (manualCurrentInput.isBlank()) null else parsedManualCurrent, note)
+                            if (saved) onBack()
+                        } else if (price != null && type != null) {
                             val saved = vm.save(
                                 InvestmentEntity(
                                     typeId = type.id,
@@ -168,7 +181,14 @@ fun InvestmentFormScreen(onBack: () -> Unit, vm: InvestmentsViewModel = hiltView
             }
         }
 
-        FormCard(Icons.Default.TrendingUp, "انتخاب دارایی بازار") {
+        if (marketBacked) FormCard(Icons.Default.Category, "روش ثبت") {
+            FormSwitchRow("ثبت دستی", "بدون قیمت بازار؛ قیمت‌ها را خودم وارد می‌کنم", manualOverride) { manualOverride = it }
+        }
+        if (manualMode) FormCard(Icons.Default.TrendingUp, "عنوان دارایی") {
+            FormTextField(value = manualTitle, onValueChange = { manualTitle = it.take(60) }, placeholder = "مثلاً: زمین شمال / پراید ۹۸")
+            if (!marketBacked) Text("برای این نوع دارایی قیمت بازار وجود ندارد، ثبت دستی انجام می‌شود.", color = Vsoft.colors.textSecondary, fontSize = 11.sp)
+        }
+        if (!manualMode) FormCard(Icons.Default.TrendingUp, "انتخاب دارایی بازار") {
             if (marketState.isLoading && marketState.allPrices.isEmpty()) {
                 Text("در حال دریافت فهرست دارایی‌ها و قیمت‌ها...", color = Vsoft.colors.textSecondary)
             } else if (availablePrices.isEmpty()) {
@@ -254,7 +274,7 @@ fun InvestmentFormScreen(onBack: () -> Unit, vm: InvestmentsViewModel = hiltView
                 color = Vsoft.colors.textSecondary,
                 fontSize = 12.sp
             )
-            Text("قیمت فعلی بازار: ${selectedPrice?.price?.toLong()?.toMoney() ?: "—"} تومان", color = Vsoft.colors.textSecondary, fontSize = 11.sp)
+            if (!manualMode) Text("قیمت فعلی بازار: ${selectedPrice?.price?.toLong()?.toMoney() ?: "—"} تومان", color = Vsoft.colors.textSecondary, fontSize = 11.sp)
         }
 
         FormCard(Icons.Default.AccountBalance, "مقدار دارایی") {
@@ -262,25 +282,29 @@ fun InvestmentFormScreen(onBack: () -> Unit, vm: InvestmentsViewModel = hiltView
                 raw = quantity,
                 onChange = { quantity = it },
                 placeholder = "مقدار / تعداد",
-                unit = selectedPrice?.unit?.let(::marketUnitLabel) ?: selectedType?.unitLabel?.takeIf { it.isNotBlank() },
+                unit = if (manualMode) selectedType?.unitLabel?.takeIf { it.isNotBlank() } else selectedPrice?.unit?.let(::marketUnitLabel) ?: selectedType?.unitLabel?.takeIf { it.isNotBlank() },
                 maxDigits = 15,
                 groupThousands = true
             )
             Text(
-                if (selectedPrice != null && parsedQuantity > 0.0 && totalValue.isFinite())
+                if (manualMode) "مبلغ خرید: ${if (manualInvested.isFinite() && manualInvested <= Long.MAX_VALUE.toDouble()) manualInvested.toLong().toMoney() else "—"} تومان" else if (selectedPrice != null && parsedQuantity > 0.0 && totalValue.isFinite())
                     "ارزش کل بر اساس قیمت فعلی: ${totalValue.toLong().toMoney()} تومان"
                 else "پس از واردکردن مقدار، ارزش کل با قیمت بازار محاسبه می‌شود.",
                 color = Vsoft.colors.textPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Text(
+            if (!manualMode) Text(
                 "قیمت و ارزش کل هنگام ذخیره دوباره از منبع آنلاین بررسی می‌شوند. اگر قیمت تازه در دسترس نباشد، دارایی ذخیره نمی‌شود.",
                 color = Vsoft.colors.textSecondary,
                 fontSize = 11.sp
             )
         }
 
+        if (manualMode) FormCard(Icons.Default.TrendingUp, "قیمت فعلی (اختیاری)") {
+            FormNumberField(raw = manualCurrentInput, onChange = { manualCurrentInput = it }, placeholder = "قیمت فعلی هر واحد", unit = "تومان", maxDigits = 15, groupThousands = true)
+            Text("خالی بذار تا بدون قیمت ثبت بشه. بعداً از صفحه جزئیات می‌تونی قیمت رو به‌روز کنی.", color = Vsoft.colors.textSecondary, fontSize = 11.sp)
+        }
         FormCard(Icons.Default.AccountBalance, "یادداشت (اختیاری)") {
             FormTextField(
                 value = note,
