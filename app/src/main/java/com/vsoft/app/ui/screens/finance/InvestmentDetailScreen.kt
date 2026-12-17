@@ -95,7 +95,7 @@ fun InvestmentDetailScreen(
                         )
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(item.title.ifBlank { type?.name ?: "سرمایه" }, color = Vsoft.colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            Text("${item.quantity.toGroupedNumber()} ${item.marketUnit?.let(::marketUnitLabel) ?: type?.unitLabel.orEmpty()}", color = Vsoft.colors.textSecondary, fontSize = 12.sp)
+                            Text("${item.quantity.toGroupedNumber()} ${item.marketUnit?.takeIf { it != MANUAL_UNIT }?.let(::marketUnitLabel) ?: type?.unitLabel.orEmpty()}", color = Vsoft.colors.textSecondary, fontSize = 12.sp)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -143,7 +143,7 @@ fun InvestmentDetailScreen(
                 }
 
                 FormCard(Icons.Default.AccountBalance, "ویرایش اطلاعات خرید") {
-                    FormNumberField(raw = quantity, onChange = { quantity = it }, placeholder = "مقدار دارایی", unit = item.marketUnit?.let(::marketUnitLabel) ?: type?.unitLabel, maxDigits = 15, groupThousands = true)
+                    FormNumberField(raw = quantity, onChange = { quantity = it }, placeholder = "مقدار دارایی", unit = item.marketUnit?.takeIf { it != MANUAL_UNIT }?.let(::marketUnitLabel) ?: type?.unitLabel, maxDigits = 15, groupThousands = true)
                     FormNumberField(raw = buyPrice, onChange = { buyPrice = it }, placeholder = "قیمت خرید هر واحد", unit = "تومان", maxDigits = 15, groupThousands = true)
                     val updatedInvested = if (valid) com.vsoft.app.domain.InvestmentCalculator.investedFrom(parsedQuantity, parsedBuyPrice) else null
                     Text(
