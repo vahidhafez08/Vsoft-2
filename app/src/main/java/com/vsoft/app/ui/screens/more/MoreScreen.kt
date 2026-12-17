@@ -3,6 +3,8 @@ package com.vsoft.app.ui.screens.more
 import android.net.Uri
 import android.view.WindowManager
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -111,8 +113,17 @@ fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
+    var appliedLanguage by remember { mutableStateOf(language) }
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    LaunchedEffect(language) {
+        if (language != appliedLanguage) {
+            appliedLanguage = language
+            // Let the language sheet leave composition before recreating the Activity.
+            kotlinx.coroutines.delay(250)
+            context.findActivity()?.recreate()
+        }
+    }
     var pinEnabled by remember { mutableStateOf(PinStore.isEnabled(context)) }
     var secureScreen by remember { mutableStateOf(PinStore.isSecureScreen(context)) }
     var reminderHour by remember { mutableIntStateOf(ReminderScheduler.getHour(context)) }
@@ -402,9 +413,10 @@ fun MoreScreen(onOpenOnboarding: () -> Unit = {}, onOpenSmsInbox: () -> Unit = {
             current = language,
             onDismiss = { dialog = 0 },
             onSelect = { code ->
-                viewModel.setLanguage(code)
+                if (code != language) {
+                    viewModel.setLanguage(code)
+                }
                 dialog = 0
-                (context as? Activity)?.recreate()
             }
         )
         1 -> NameSheet(
@@ -855,4 +867,9 @@ private fun PinChangeDialog(onDismiss: () -> Unit, onSuccess: (String) -> Unit) 
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
+}
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
